@@ -1,11 +1,5 @@
-// ─────────────────────────────────────────────
-//  HalluciCheck — content.js
-//  Runs on: ChatGPT, Perplexity, Gemini, Copilot
-// ─────────────────────────────────────────────
-
 const BACKEND = 'http://localhost:3000/check';
 
-// ── Site-specific selectors ──────────────────
 const SITES = {
   'chatgpt.com': {
     container : '[data-message-author-role="assistant"]',
@@ -34,7 +28,6 @@ const SITES = {
   }
 };
 
-// ── Detect current site ──────────────────────
 const hostname = location.hostname.replace('www.', '');
 const SITE = Object.keys(SITES).find(k => hostname.includes(k));
 if (!SITE) {
@@ -44,7 +37,6 @@ if (!SITE) {
   init();
 }
 
-// ── Debounce helper ──────────────────────────
 function debounce(fn, ms) {
   let timer;
   return (...args) => {
@@ -53,7 +45,6 @@ function debounce(fn, ms) {
   };
 }
 
-// ── Main init ────────────────────────────────
 function init() {
   const cfg = SITES[SITE];
 
@@ -66,7 +57,6 @@ function init() {
   setTimeout(() => scanResponses(cfg), 2000);
 }
 
-// ── Find all AI responses and check new ones ─
 const checkedIds = new Set();
 
 function scanResponses(cfg) {
@@ -76,12 +66,10 @@ function scanResponses(cfg) {
     const text = anchorEl.innerText?.trim();
     if (!text || text.length < 80) return;
 
-    // Create a stable ID from text content
     const id = 'hc-' + simpleHash(text.slice(0, 120));
     if (checkedIds.has(id)) return;
     checkedIds.add(id);
 
-    // Remove any old panel for this same anchor
     const existing = anchorEl.parentElement?.querySelector('.hc-panel');
     if (existing) existing.remove();
 
@@ -90,7 +78,6 @@ function scanResponses(cfg) {
   });
 }
 
-// ── Inject a loading skeleton ────────────────
 function injectLoadingPanel(anchorEl, id) {
   const panel = document.createElement('div');
   panel.className = 'hc-panel hc-loading';
@@ -112,7 +99,6 @@ function injectLoadingPanel(anchorEl, id) {
   anchorEl.insertAdjacentElement('afterend', panel);
 }
 
-// ── Call backend ─────────────────────────────
 async function checkText(text, id) {
   try {
     const res  = await fetch(BACKEND, {
@@ -130,7 +116,6 @@ async function checkText(text, id) {
   }
 }
 
-// ── Render results panel ─────────────────────
 function renderPanel(id, data) {
   const panel = document.getElementById(id);
   if (!panel) return;
@@ -201,7 +186,6 @@ function renderPanel(id, data) {
   `;
 }
 
-// ── Render error state ───────────────────────
 function renderError(id, msg) {
   const panel = document.getElementById(id);
   if (!panel) return;
@@ -217,7 +201,6 @@ function renderError(id, msg) {
   `;
 }
 
-// ── Helpers ──────────────────────────────────
 function verdictInfo(v) {
   if (!v) return { label: 'Unverifiable', cls: 'hc-u', color: '#b45309', icon: '⚠️' };
   const vl = v.toLowerCase();

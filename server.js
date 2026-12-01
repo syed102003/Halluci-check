@@ -6,7 +6,6 @@ require('dotenv').config();
 const app  = express();
 const PORT = process.env.PORT || 3000;
 
-// Support both Gemini key (preferred) and Groq key (fallback)
 const GEMINI_KEY = process.env.GEMINI_API_KEY;
 const GROQ_KEY   = process.env.GROQ_API_KEY;
 
@@ -24,15 +23,11 @@ if (GEMINI_KEY) {
 app.use(cors());
 app.use(express.json({ limit: '50kb' }));
 
-// ── Strict JSON extraction ───────────────────────────────────────────────────
 function extractJSON(raw) {
-  // Strip markdown fences
   let clean = raw.replace(/```json\s*/gi, '').replace(/```\s*/g, '').trim();
 
-  // Try direct parse first
   try { return JSON.parse(clean); } catch {}
 
-  // Find the outermost { ... } block
   const start = clean.indexOf('{');
   const end   = clean.lastIndexOf('}');
   if (start !== -1 && end !== -1 && end > start) {
@@ -42,7 +37,6 @@ function extractJSON(raw) {
   return null;
 }
 
-// ── Gemini 2.5 Flash with Google Search grounding ───────────────────────────
 async function checkWithGemini(text, source) {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${GEMINI_KEY}`;
 
@@ -89,7 +83,7 @@ ${text}`;
 
   const body = {
     contents: [{ parts: [{ text: prompt }] }],
-    tools: [{ google_search: {} }],   // ← real Google Search grounding
+    tools: [{ google_search: {} }],
     generationConfig: {
       temperature: 0.1,
       maxOutputTokens: 2048,
@@ -112,7 +106,6 @@ ${text}`;
   return result;
 }
 
-// ── Groq / Llama fallback (no web search — less accurate) ───────────────────
 async function checkWithGroq(text, source) {
   const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
     method: 'POST',
@@ -169,7 +162,6 @@ Required shape:
   return result;
 }
 
-// ── Validate & sanitize result shape ────────────────────────────────────────
 function sanitize(result) {
   const claims = Array.isArray(result.claims) ? result.claims : [];
   const verified     = claims.filter(c => /verified|true|accurate/i.test(c.verdict)).length;
@@ -196,7 +188,6 @@ function sanitize(result) {
   };
 }
 
-// ── /check endpoint ──────────────────────────────────────────────────────────
 app.post('/check', async (req, res) => {
   const { text, source } = req.body;
   if (!text || text.trim().length < 20)
@@ -213,7 +204,6 @@ app.post('/check', async (req, res) => {
   } catch (err) {
     console.error('[HalluciCheck]', err.message);
 
-    // If Gemini failed and we have Groq as fallback, try that
     if (GEMINI_KEY && GROQ_KEY) {
       try {
         console.log('[HalluciCheck] Retrying with Groq fallback…');
